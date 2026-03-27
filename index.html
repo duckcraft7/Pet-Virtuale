@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meu Pet 1-Bit Old School</title>
+    <style>
+        /* Estilização Monocromática */
+        :root {
+            --bg-color: #f0f0f0;
+            --text-color: #000000;
+            --container-bg: #ffffff;
+            --border-color: #000000;
+            --bar-fill: #000000;
+            --bar-bg: #cccccc;
+        }
+
+        body {
+            font-family: 'Courier New', Courier, monospace; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: var(--bg-color);
+            margin: 0;
+            color: var(--text-color);
+        }
+
+        #game-container {
+            background: var(--container-bg);
+            padding: 20px;
+            border: 4px solid var(--border-color);
+            border-radius: 10px;
+            text-align: center;
+            width: 90%;
+            max-width: 320px;
+            box-shadow: 5px 5px 0px rgba(0,0,0,0.2);
+            position: relative;
+        }
+
+        /* --- Menu de Seleção --- */
+        #selection-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .pet-option {
+            border: 2px solid var(--border-color);
+            padding: 10px;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        .pet-option:hover { background-color: #e0e0e0; }
+
+        /* Estilo da Arte em Blocos (Texto) */
+        pre {
+            font-family: monospace;
+            line-height: 1;
+            letter-spacing: 0;
+            margin: 0;
+            text-align: left;
+        }
+
+        .pet-icon-large {
+            font-size: 6px;
+            border: 1px solid var(--border-color);
+            padding: 5px;
+        }
+
+        #game-area { display: none; }
+
+        #dias-display {
+            position: absolute;
+            top: -15px;
+            right: 20px;
+            background: var(--container-bg);
+            border: 2px solid var(--border-color);
+            padding: 2px 8px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        #pet-display-container {
+            margin: 30px 0;
+            display: flex;
+            justify-content: center;
+        }
+
+        .pet-sprite {
+            font-size: 14px; 
+            display: inline-block; 
+            transition: transform 0.2s;
+        }
+
+        .stats {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 20px;
+            font-size: 12px;
+            text-align: left;
+        }
+
+        .stat-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .stat-label { width: 70px; font-weight: bold; }
+
+        .stat-bar {
+            background: var(--bar-bg);
+            height: 10px;
+            border: 1px solid var(--border-color);
+            flex-grow: 1;
+            overflow: hidden;
+        }
+
+        .fill {
+            height: 100%;
+            background: var(--bar-fill);
+            width: 100%;
+            transition: width 0.3s ease;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            gap: 5px;
+        }
+
+        .controls button {
+            flex: 1;
+            padding: 10px 5px;
+            border: 2px solid var(--border-color);
+            background: var(--container-bg);
+            color: var(--text-color);
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-size: 11px;
+        }
+
+        .controls button:hover { background: #e0e0e0; }
+        .controls button:active { transform: translateY(2px); }
+        .controls button:disabled { opacity: 0.3; cursor: not-allowed; }
+
+        #btn-reset {
+            margin-top: 20px;
+            font-size: 10px;
+            background: transparent;
+            border: none;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        
+        <div id="selection-menu">
+            <h2>ESCOLHA SEU PET</h2>
+            <div class="pet-option" onclick="selecionarPet('pato')"><pre id="icon-pato-large" class="pet-icon-large"></pre><span>PATO</span></div>
+            <div class="pet-option" onclick="selecionarPet('coelho')"><pre id="icon-coelho-large" class="pet-icon-large"></pre><span>COELHO</span></div>
+            <div class="pet-option" onclick="selecionarPet('cachorro')"><pre id="icon-cachorro-large" class="pet-icon-large"></pre><span>CACHORRO</span></div>
+            <div class="pet-option" onclick="selecionarPet('gatinho')"><pre id="icon-gatinho-large" class="pet-icon-large"></pre><span>GATINHO</span></div>
+        </div>
+
+        <div id="game-area">
+            <div id="dias-display">DIAS: 0</div>
+            <h2 id="pet-name-display">PET</h2>
+            
+            <div class="stats">
+                <div class="stat-row"><span class="stat-label">FOME:</span><div class="stat-bar"><div id="fome-fill" class="fill"></div></div></div>
+                <div class="stat-row"><span class="stat-label">ALEGRIA:</span><div class="stat-bar"><div id="alegria-fill" class="fill"></div></div></div>
+                <div class="stat-row"><span class="stat-label">ENERGIA:</span><div class="stat-bar"><div id="energia-fill" class="fill"></div></div></div>
+            </div>
+
+            <div id="pet-display-container">
+                <pre id="pet-display-img" class="pet-sprite"></pre>
+            </div>
+
+            <div class="controls">
+                <button id="btn-alimentar" onclick="alimentar()">ALIMENTO</button>
+                <button id="btn-carinho" onclick="darCarinho()">CARINHO</button>
+                <button id="btn-dormir" onclick="dormir()">DORMIR</button>
+                <button id="btn-acordar" onclick="acordar()" style="display:none;">ACORDAR</button>
+            </div>
+
+            <button id="btn-reset" onclick="deletarSave()">Resetar Jogo</button>
+        </div>
+    </div>
+
+    <script>
+        // --- ARTE EM BLOCOS ---
+        const art = {
+            pato: [
+                "   ███    ",
+                "  █   █   ",
+                " ███████  ",
+                "   ██████ ",
+                "  ████████",
+                "   ██████ ",
+                "    █  █  ",
+                "   ██  ██ "
+            ].join('\n'),
+            coelho: [
+                "  █   █   ",
+                "  █   █   ",
+                "  █████   ",
+                " ██   ██  ",
+                " ███████  ",
+                "  █████   ",
+                "  █   █   ",
+                "  ██ ██   "
+            ].join('\n'),
+            cachorro: [
+                "          ",
+                "  ██   ██ ",
+                " █████████",
+                " █ █████ █",
+                "   █████  ",
+                "  ███████ ",
+                "  █ █ █ █ ",
+                "  █ █ █ █ "
+            ].join('\n'),
+            gatinho: [
+                "  █     █ ",
+                "  ██   ██ ",
+                " █████████",
+                " █ █ ▄ █ █",
+                " █████████",
+                "  ███████ ",
+                "  ██   ██ ",
+                "  ██   ██ "
+            ].join('\n'),
+            dormindo: [
+                "       Z  ",
+                "      z   ",
+                "     z    ",
+                "          ",
+                "   ████   ",
+                "  ██████  ",
+                " ████████ ",
+                "          "
+            ].join('\n'),
+            triste: [
+                "          ",
+                "   ███    ",
+                "  █████   ",
+                "  █ ▄ █   ",
+                "  █████   ",
+                "   ███    ",
+                "          ",
+                "          "
+            ].join('\n')
+        };
+
+        const petsData = {
+            'pato': { nome: 'PATO', vivo_art: art.pato, triste_art: art.triste, dormindo_art: art.dormindo },
+            'coelho': { nome: 'COELHO', vivo_art: art.coelho, triste_art: art.triste, dormindo_art: art.dormindo },
+            'cachorro': { nome: 'CACHORRO', vivo_art: art.cachorro, triste_art: art.triste, dormindo_art: art.dormindo },
+            'gatinho': { nome: 'GATINHO', vivo_art: art.gatinho, triste_art: art.triste, dormindo_art: art.dormindo }
+        };
+
+        let save = {
+            tipo: null, dias: 0, fome: 100, alegria: 100, energia: 100,
+            estado: "acordado", ultimoDiaAlimentado: "", ultimoDiaDormiu: "", ultimaVezAtualizado: Date.now()
+        };
+
+        let petSelecionado = null;
+        let gameLoopInterval = null;
+
+        window.onload = function() {
+            document.getElementById('icon-pato-large').innerText = art.pato;
+            document.getElementById('icon-coelho-large').innerText = art.coelho;
+            document.getElementById('icon-cachorro-large').innerText = art.cachorro;
+            document.getElementById('icon-gatinho-large').innerText = art.gatinho;
+
+            let dadosSalvos = localStorage.getItem('petSave1Bit');
+            if (dadosSalvos) {
+                save = JSON.parse(dadosSalvos);
+                petSelecionado = petsData[save.tipo];
+                if (petSelecionado) {
+                    calcularTempoOffline();
+                    iniciarTelaJogo();
+                }
+            }
+        };
+
+        function selecionarPet(tipo) {
+            petSelecionado = petsData[tipo];
+            save.tipo = tipo;
+            save.dias = 0; save.fome = 100; save.alegria = 100; save.energia = 100;
+            save.estado = "acordado"; save.ultimoDiaAlimentado = ""; save.ultimoDiaDormiu = "";
+            save.ultimaVezAtualizado = Date.now();
+            
+            salvarJogo();
+            iniciarTelaJogo();
+        }
+
+        function iniciarTelaJogo() {
+            document.getElementById('selection-menu').style.display = 'none';
+            document.getElementById('game-area').style.display = 'block';
+            document.getElementById('pet-name-display').innerText = petSelecionado.nome;
+            atualizarTela();
+            if (gameLoopInterval) clearInterval(gameLoopInterval);
+            gameLoopInterval = setInterval(cicloTempoReal, 60000); 
+        }
+
+        function calcularTempoOffline() {
+            if (save.estado === "morto") return;
+            let agora = Date.now();
+            let horasPassadas = (agora - save.ultimaVezAtualizado) / (1000 * 60 * 60);
+            let decrescimo = horasPassadas * 3; 
+            save.fome = Math.max(0, save.fome - decrescimo);
+            save.alegria = Math.max(0, save.alegria - decrescimo);
+            if (save.estado === "acordado") save.energia = Math.max(0, save.energia - decrescimo);
+            save.ultimaVezAtualizado = agora;
+            salvarJogo();
+        }
+
+        function cicloTempoReal() {
+            if (save.estado === "acordado") {
+                save.fome = Math.max(0, save.fome - 0.05);
+                save.alegria = Math.max(0, save.alegria - 0.05);
+                save.energia = Math.max(0, save.energia - 0.05);
+                save.ultimaVezAtualizado = Date.now();
+                salvarJogo();
+                atualizarTela();
+            }
+        }
+
+        function salvarJogo() { localStorage.setItem('petSave1Bit', JSON.stringify(save)); }
+        function obterDataDeHoje() { return new Date().toLocaleDateString('pt-BR'); }
+
+        function atualizarTela() {
+            document.getElementById('dias-display').innerText = "DIAS: " + Math.floor(save.dias);
+            document.getElementById('fome-fill').style.width = save.fome + '%';
+            document.getElementById('alegria-fill').style.width = save.alegria + '%';
+            document.getElementById('energia-fill').style.width = save.energia + '%';
+
+            let petDisplayImg = document.getElementById('pet-display-img');
+            let btnAlimento = document.getElementById('btn-alimentar');
+            let btnCarinho = document.getElementById('btn-carinho');
+            let btnDormir = document.getElementById('btn-dormir');
+            let btnAcordar = document.getElementById('btn-acordar');
+
+            if (save.fome <= 0 || save.alegria <= 0) {
+                save.estado = "morto";
+                petDisplayImg.innerText = petSelecionado.triste_art; 
+                btnAlimento.disabled = true; btnCarinho.disabled = true; btnDormir.disabled = true;
+                btnAcordar.style.display = 'none';
+                salvarJogo();
+                return;
+            }
+
+            if (save.estado === "dormindo") {
+                petDisplayImg.innerText = petSelecionado.dormindo_art;
+                petDisplayImg.style.transform = 'scaleY(1)';
+                btnAlimento.style.display = 'none'; btnCarinho.style.display = 'none'; btnDormir.style.display = 'none';
+                btnAcordar.style.display = 'block';
+            } else {
+                btnAlimento.style.display = 'block'; btnCarinho.style.display = 'block'; btnDormir.style.display = 'block';
+                btnAcordar.style.display = 'none';
+
+                if (save.fome < 40 || save.alegria < 40) {
+                    petDisplayImg.innerText = petSelecionado.vivo_art;
+                    petDisplayImg.style.transform = 'translateY(5px) scaleY(0.9)'; 
+                } else {
+                    petDisplayImg.innerText = petSelecionado.vivo_art;
+                    petDisplayImg.style.transform = 'scaleY(1)';
+                }
+            }
+        }
+
+        // --- AQUI ESTÁ A CORREÇÃO DA FOME ---
+        function alimentar() { 
+            let hoje = obterDataDeHoje();
+            if (save.estado === "acordado" && save.fome < 100) { 
+                if (save.ultimoDiaAlimentado === hoje) { alert("Seu pet já comeu hoje! Espere até amanhã."); return; }
+                
+                // Agora a fome vai direto para 100!
+                save.fome = 100; 
+                
+                save.ultimoDiaAlimentado = hoje; salvarJogo(); feedbackVisual(); atualizarTela(); 
+            } 
+        }
+        
+        function darCarinho() { 
+            if (save.estado === "acordado" && save.energia > 5) { 
+                save.alegria = Math.min(100, save.alegria + 15); 
+                save.energia -= 5; salvarJogo(); feedbackVisual(); atualizarTela(); 
+            } 
+        }
+        
+        function dormir() { 
+            if (save.estado === "acordado") { 
+                save.estado = "dormindo"; save.ultimoDiaDormiu = obterDataDeHoje(); salvarJogo(); atualizarTela(); 
+            } 
+        }
+
+        function acordar() {
+            let dataAtual = new Date();
+            let hoje = dataAtual.toLocaleDateString('pt-BR');
+            let hora = dataAtual.getHours();
+
+            if (hoje !== save.ultimoDiaDormiu && hora >= 6) {
+                save.estado = "acordado"; save.energia = 100; save.dias += 1; save.fome -= 15;
+                salvarJogo(); atualizarTela(); feedbackVisual();
+            } else {
+                if (hoje === save.ultimoDiaDormiu) alert("Ele acabou de deitar! Ele só vai acordar amanhã.");
+                else if (hora < 6) alert("Ainda está muito cedo! Deixe ele dormir até clarear o dia (após as 06:00).");
+            }
+        }
+
+        function feedbackVisual() {
+            let petImg = document.getElementById('pet-display-img');
+            petImg.style.transition = 'transform 0.1s'; petImg.style.transform = 'translateY(-15px)';
+            setTimeout(() => { petImg.style.transform = 'translateY(0)'; setTimeout(()=> petImg.style.transition = 'transform 0.3s', 100); }, 100);
+        }
+
+        function deletarSave() {
+            if(confirm("Tem certeza? Seu pet atual será apagado para sempre!")) {
+                localStorage.removeItem('petSave1Bit'); location.reload();
+            }
+        }
+
+    </script>
+</body>
+</html>
